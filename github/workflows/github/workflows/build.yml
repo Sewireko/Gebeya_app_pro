@@ -1,0 +1,45 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    - name: Install System Build Dependencies
+      run: |
+        sudo apt update
+        sudo apt install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libsqlite3-dev cmake libssl-dev
+
+    - name: Install Buildozer & Cython
+      run: |
+        pip install --upgrade pip
+        pip install buildozer
+        pip install cython==0.29.33
+
+    - name: Configure Buildozer & Build APK
+      run: |
+        buildozer init
+        sed -i 's/title = My Application/title = Gebeya Pro/g' buildozer.spec
+        sed -i 's/package.name = myapp/package.name = gebeyapro/g' buildozer.spec
+        sed -i 's/package.domain = org.test/package.domain = org.ebinat/g' buildozer.spec
+        sed -i 's/requirements = python3,kivy/requirements = python3,kivy,kivymd,pillow,sqlite3/g' buildozer.spec
+        buildozer -v android debug
+
+    - name: Upload APK Package
+      uses: actions/upload-artifact@v4
+      with:
+        name: Gebeya-Pro-Android-APK
+        path: bin/*.apk
